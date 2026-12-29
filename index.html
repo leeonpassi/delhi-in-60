@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang=en>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Delhi in 60 Seconds • Auto Rush</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:repeating-linear-gradient(130deg,#14272e 0 24px,#172b31 24px 48px);display:grid;place-items:center;height:100vh;height:100dvh;font-family:Arial,sans-serif;color:#fff7da}
+main{width:min(100vw,59dvh,500px);aspect-ratio:420/710;position:relative;overflow:hidden;background:#193239;container-type:inline-size;box-shadow:0 0 65px #081d20}
+canvas{width:100%;height:100%;display:block}
+section,header,footer{position:absolute;left:0;width:100%;text-align:center}
+header,footer{display:flex;justify-content:space-between;align-items:center;padding:3cqw 5cqw;background:#14272e}
+header{top:0;height:16cqw;font:bold 5cqw monospace}
+footer{bottom:0;height:19cqw;gap:3cqw}
+button{font:bold 5cqw Arial;border:none;cursor:pointer;border-radius:2cqw;background:#ffce42;color:#152a31;box-shadow:0 1cqw #ad5a1d;padding:3cqw 6cqw;touch-action:manipulation}
+button:active{transform:translateY(1cqw);box-shadow:none}
+footer button{flex:1;padding:2cqw;font-size:7cqw}
+#pause{background:#365259;color:white;box-shadow:none;font-size:4cqw;padding:3cqw 0}
+section{top:49cqw;bottom:0;background:linear-gradient(#11283100,#112831ee 22%,#112831 90%);padding-top:11cqw}
+h1{margin:0;color:#ffcf40;font:1000 italic 22cqw/.98 Arial;letter-spacing:-1.6cqw;text-shadow:0 1.5cqw #b93726;transform:rotate(-4deg)}
+h2{font:900 italic 8cqw Arial;margin:2cqw auto 6cqw;transform:rotate(-4deg)}
+p{font:500 4.2cqw/1.48 Arial;margin:4cqw 0}
+small{display:block;letter-spacing:.35cqw;font:bold 3cqw monospace;color:#b7dfd8;margin-top:5cqw}
+[hidden]{display:none}
+#share{margin-left:2cqw;background:#a3ede1;box-shadow:0 1cqw #36737a}
+</style>
+<main>
+<canvas width=840 height=1420 aria-label="Three-lane driving game. Steer your green auto toward gold coins and avoid buses."></canvas>
+<header><span id=time>60s</span><span id=place>AUTO RUSH</span><span id=score>₹0</span></header>
+<footer hidden><button id=left aria-label="Move left">←</button><button id=pause>Pause</button><button id=right aria-label="Move right">→</button></footer>
+<section>
+<h1>DELHI</h1><h2>IN 60 SECONDS</h2>
+<p>Drive the green auto. Collect ₹50 coins.<br>Hit a bus and lose ₹20.<br>Longer streaks bring faster traffic.</p>
+<button id=start>Start ride →</button><button id=share hidden>Share</button>
+<small>USE ← → OR TAP THE ARROWS</small>
+</section>
+</main>
+<script src=engine.js></script>
+<script src=game.js></script>
+</html>
