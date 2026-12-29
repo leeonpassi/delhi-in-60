@@ -93,28 +93,17 @@ function badge(){
 }
 badge()
 function draw(){
-  box(0,0,420,710,'#31434b')
-  for(let y=ride.scroll%56-56;y<650;y+=56){
-    for(let x of [0,395]){
-      box(x,y,25,29,cream);box(x,y+28,25,29,'#ed7148')
-    }
-    for(let x of [146,269])box(x,y,5,29,'#ffeec59a')
-  }
-  for(let row of ride.rows){
-    for(let i=0;i<3;i++){
-      let x=86+i*124,y=row.y
-      if(i===row.coin){
-        dot(x,y+3,24,'#b7641e');dot(x,y,23,gold);dot(x,y,18,'#de8c18');dot(x,y,15,gold)
-        label('₹',x,y+9,25,'#754012')
-      }else if(row.double||row.bus===i)vehicle(x,y,false)
-    }
+  street()
+  skyline()
+  for(const row of [...ride.rows].reverse()){
+    if(row.y>615)continue
+    for(let lane=0;lane<3;lane++)if(row.coin===lane||row.double||row.bus===lane)traffic(row,lane)
   }
   if(ride.shield){
     dot(86+ride.lane*124,534,56,'#61ffe7')
     dot(86+ride.lane*124,534,52,'#326269')
   }
   vehicle(86+ride.lane*124,534,true)
-  skyline()
   box(0,204,420,34,ink)
   box(0,233,7*ride.t,5,gold)
   for(let i=0;i<5;i++)dot(43+i*18,219,5,i<ride.streak%5?gold:'#5b787b')
@@ -135,12 +124,13 @@ function run(){
 }
 function stop(end){
   if(state!=='run')return
+  gesture=null
   state=end?'end':'pause'
   $('section').hidden=false;$('footer').hidden=true
   $('h1').textContent=end?'₹'+ride.score:'BREAK'
   $('h1').style.fontSize='19cqw'
   $('h2').textContent=end?(ride.hits===0?'CLEAN RIDE!':'T3 • ARRIVED'):'METERS OFF'
-  $('p').textContent=ride.fares+' coins collected · '+ride.hits+' bumps'
+  $('p').textContent=ride.fares+' coins collected · '+ride.hits+' bumps'+(end?' · ₹'+ride.bonuses*100+' combo bonus':'')
   $('#start').textContent=end?'Replay':'Resume'
   $('#daily').textContent='Menu'
   const record=best(mode,end?ride.score:0)
@@ -160,23 +150,32 @@ function home(){
   $('#share').hidden=true
   $('h1').textContent='DELHI';$('h1').style.fontSize=''
   $('h2').textContent='IN 60 SECONDS'
-  $('p').innerHTML='Drive the green auto. Collect ₹50 coins.<br>Hit a bus and lose ₹20.<br>5 in a row = ₹100 bonus + shield.'
+  $('p').innerHTML='Drive the green auto. Collect ₹50 coins.<br>Hit traffic and lose ₹20.<br>5 in a row = ₹100 bonus + shield.'
   badge();draw()
 }
 $('#daily').onclick=()=>{if(state==='intro'){mode=day();run()}else home()}
-let startTouch
-$('canvas').onpointerdown=e=>{if(state==='run')startTouch=e.clientX}
-$('canvas').onpointerup=e=>{
-  if(state==='run'&&Number.isFinite(startTouch)&&Math.abs(e.clientX-startTouch)>16)ride.move(Math.sign(e.clientX-startTouch))
-  startTouch=null
+let gesture=null
+const road=$('canvas')
+road.onpointerdown=e=>{
+  if(state!=='run'||!e.isPrimary||e.button!==0)return
+  road.setPointerCapture(e.pointerId)
+  gesture={id:e.pointerId,x:e.clientX,y:e.clientY}
+}
+road.onpointercancel=road.onlostpointercapture=e=>{if(gesture?.id===e.pointerId)gesture=null}
+road.onpointerup=e=>{
+  if(gesture?.id!==e.pointerId)return
+  const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y
+  gesture=null
+  if(state==='run'&&Math.abs(dx)>Math.max(16,Math.abs(dy)))ride.move(Math.sign(dx))
 }
 $('#start').onclick=run
 $('#pause').onclick=()=>stop(false)
-$('#left').onclick=()=>ride.move(-1)
-$('#right').onclick=()=>ride.move(1)
+$('#left').onclick=()=>state==='run'&&ride.move(-1)
+$('#right').onclick=()=>state==='run'&&ride.move(1)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop(false)})
 document.addEventListener('keydown',e=>{
   if(state!=='run'||e.repeat)return
+  if(['ArrowLeft','ArrowRight','Escape'].includes(e.key))e.preventDefault()
   if(e.key==='Escape')stop(false)
   if(e.key==='ArrowLeft')ride.move(-1)
   if(e.key==='ArrowRight')ride.move(1)
@@ -184,6 +183,7 @@ document.addEventListener('keydown',e=>{
 function tick(now){
   if(state==='run'){
     let dt=(now-last)/1000;last=now
+    if(dt>.75){stop(false);requestAnimationFrame(tick);return}
     while(dt>0&&ride.t<60){
       const slice=Math.min(dt,1/60)
       ride.step(slice);dt-=slice
