@@ -5,7 +5,7 @@ const run=lane=>{
   r.move(lane)
   for(let i=0;i<3700;i++)r.step(1/60)
   assert.equal(r.t,60)
-  assert.equal(r.score,Math.max(0,r.fares*50-r.hits*20))
+  assert.equal(r.score,Math.max(0,r.fares*50+r.bonuses*100-r.hits*20))
   return r
 }
 const win=run(-1),hit=run(0),miss=run(1)
@@ -14,3 +14,18 @@ assert.equal(win.hits+hit.fares+miss.hits+miss.fares,0)
 assert.ok(win.speed>miss.speed)
 win.move(-1);assert.equal(win.lane,0)
 console.log('Passed: 60s, clean run, collisions, misses, speed adaptation, lane bounds')
+
+const a=Ride.daily('2026-01-22'),b=Ride.daily('2026-01-22')
+for(let i=0;i<100;i++){a.step(1/60);b.step(1/60)}
+assert.deepEqual(a.rows,b.rows)
+const c=new Ride(()=>0)
+c.move(-1)
+while(c.fares<5)c.step(1/60)
+assert.equal(c.score,350)
+assert.equal(c.shield,true)
+c.move(1)
+while(c.shield)c.step(1/60)
+assert.equal(c.hits,0)
+assert.equal(c.bestStreak,5)
+assert.equal(c.streak,0)
+console.log('Daily seed, combo bonus and single-use shield passed')

@@ -7,7 +7,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:repeating-linear-gradient(130deg,#14272e 0 24px,#172b31 24px 48px);display:grid;place-items:center;height:100vh;height:100dvh;font-family:Arial,sans-serif;color:#fff7da}
 main{width:min(100vw,59dvh,500px);aspect-ratio:420/710;position:relative;overflow:hidden;background:#193239;container-type:inline-size;box-shadow:0 0 65px #081d20}
-canvas{width:100%;height:100%;display:block}
+canvas{touch-action:none;width:100%;height:100%;display:block}
 section,header,footer{position:absolute;left:0;width:100%;text-align:center}
 header,footer{display:flex;justify-content:space-between;align-items:center;padding:3cqw 5cqw;background:#14272e}
 header{top:0;height:16cqw;font:bold 5cqw monospace}
@@ -22,7 +22,10 @@ h2{font:900 italic 8cqw Arial;margin:2cqw auto 6cqw;transform:rotate(-4deg)}
 p{font:500 4.2cqw/1.48 Arial;margin:4cqw 0}
 small{display:block;letter-spacing:.35cqw;font:bold 3cqw monospace;color:#b7dfd8;margin-top:5cqw}
 [hidden]{display:none}
-#share{margin-left:2cqw;background:#a3ede1;box-shadow:0 1cqw #36737a}
+#daily,#share{margin-left:2cqw;background:#a3ede1;box-shadow:0 1cqw #36737a}
+#badge{font:bold 3.3cqw monospace;letter-spacing:.1cqw;margin-top:4cqw;color:#fbd47c}
+button:focus-visible{outline:3px solid white;outline-offset:4px}
+section{padding-top:10cqw}button{padding:3cqw 4cqw}
 </style>
 <main>
 <canvas width=840 height=1420 aria-label="Three-lane driving game. Steer your green auto toward gold coins and avoid buses."></canvas>
@@ -30,9 +33,9 @@ small{display:block;letter-spacing:.35cqw;font:bold 3cqw monospace;color:#b7dfd8
 <footer hidden><button id=left aria-label="Move left">←</button><button id=pause>Pause</button><button id=right aria-label="Move right">→</button></footer>
 <section>
 <h1>DELHI</h1><h2>IN 60 SECONDS</h2>
-<p>Drive the green auto. Collect ₹50 coins.<br>Hit a bus and lose ₹20.<br>Longer streaks bring faster traffic.</p>
-<button id=start>Start ride →</button><button id=share hidden>Share</button>
-<small>USE ← → OR TAP THE ARROWS</small>
+<p>Drive the green auto. Collect ₹50 coins.<br>Hit a bus and lose ₹20.<br>5 in a row = ₹100 bonus + shield.</p>
+<button id=start>Free ride</button><button id=daily>Daily run</button><button id=share hidden>Share</button>
+<small>SWIPE, TAP OR USE ← →</small><div id=badge></div>
 </section>
 </main>
 <script src=engine.js></script>
