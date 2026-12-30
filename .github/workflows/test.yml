@@ -8,3 +8,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node test.cjs
+      - run: node --check city.js && node --check street.js && node --check game.js

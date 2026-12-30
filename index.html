@@ -1,43 +1,34 @@
 <!doctype html>
-<html lang=en>
-<meta charset=utf-8>
-<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Delhi in 60 Seconds • Auto Rush</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:repeating-linear-gradient(130deg,#14272e 0 24px,#172b31 24px 48px);display:grid;place-items:center;height:100vh;height:100dvh;font-family:Arial,sans-serif;color:#fff7da}
-main{width:min(100vw,59dvh,500px);aspect-ratio:420/710;position:relative;overflow:hidden;background:#193239;container-type:inline-size;box-shadow:0 0 65px #081d20}
-canvas{touch-action:none;width:100%;height:100%;display:block}
-section,header,footer{position:absolute;left:0;width:100%;text-align:center}
-header,footer{display:flex;justify-content:space-between;align-items:center;padding:3cqw 5cqw;background:#14272e}
-header{top:0;height:16cqw;font:bold 5cqw monospace}
-footer{bottom:0;height:19cqw;gap:3cqw}
-button{font:bold 5cqw Arial;border:none;cursor:pointer;border-radius:2cqw;background:#ffce42;color:#152a31;box-shadow:0 1cqw #ad5a1d;padding:3cqw 6cqw;touch-action:manipulation}
-button:active{transform:translateY(1cqw);box-shadow:none}
-footer button{flex:1;padding:2cqw;font-size:7cqw}
-#pause{background:#365259;color:white;box-shadow:none;font-size:4cqw;padding:3cqw 0}
-section{top:49cqw;bottom:0;background:linear-gradient(#11283100,#112831ee 22%,#112831 90%);padding-top:11cqw}
-h1{margin:0;color:#ffcf40;font:1000 italic 22cqw/.98 Arial;letter-spacing:-1.6cqw;text-shadow:0 1.5cqw #b93726;transform:rotate(-4deg)}
-h2{font:900 italic 8cqw Arial;margin:2cqw auto 6cqw;transform:rotate(-4deg)}
-p{font:500 4.2cqw/1.48 Arial;margin:4cqw 0}
-small{display:block;letter-spacing:.35cqw;font:bold 3cqw monospace;color:#b7dfd8;margin-top:5cqw}
-[hidden]{display:none}
-#daily,#share{margin-left:2cqw;background:#a3ede1;box-shadow:0 1cqw #36737a}
-#badge{font:bold 3.3cqw monospace;letter-spacing:.1cqw;margin-top:4cqw;color:#fbd47c}
-button:focus-visible{outline:3px solid white;outline-offset:4px}
-section{padding-top:10cqw}button{padding:3cqw 4cqw}
-</style>
-<main>
-<canvas width=840 height=1420 aria-label="Three-lane driving game. Steer your green auto toward gold coins and avoid buses."></canvas>
-<header><span id=time>60s</span><span id=place>AUTO RUSH</span><span id=score>₹0</span></header>
-<footer hidden><button id=left aria-label="Move left">←</button><button id=pause>Pause</button><button id=right aria-label="Move right">→</button></footer>
-<section>
-<h1>DELHI</h1><h2>IN 60 SECONDS</h2>
-<p>Drive the green auto. Collect ₹50 coins.<br>Hit traffic and lose ₹20.<br>5 in a row = ₹100 bonus + shield.</p>
-<button id=start>Free ride</button><button id=daily>Daily run</button><button id=share hidden>Share</button>
-<small>SWIPE, TAP OR USE ← →</small><div id=badge></div>
-</section>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Delhi in 60 • A year on three wheels</title>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<canvas id="world" aria-label="Third-person 3D drive around Delhi. Drag to look around. L opens landmark view."></canvas>
+<div id="shade"></div><div id="impact"></div>
+<header><div><b>दिल्ली</b> DELHI IN 60</div><div><button id="pause" hidden>Ⅱ Pause</button> <button id="expand" aria-label="Toggle fullscreen">⛶</button></div></header>
+<div id="hud" hidden>
+<div id="meter"><span id="clock"></span> <span id="points"></span></div>
+<div id="info"><small id="district"></small><h2 id="place"></h2><div id="weather"></div></div>
+<div id="issue"><small id="civic"></small><div id="action"></div></div>
+<aside id="note" hidden></aside><div id="toast"></div>
+<div id="strip"><div id="progress"></div></div>
+<div id="drive">
+<div><button id="left" aria-label="Steer left">◀</button> <button id="right" aria-label="Steer right">▶</button></div>
+<div id="pedals"><button id="brake">Brake</button> <button id="gas">Go</button></div>
+<button id="look">Look at landmark</button>
+</div></div>
+<main id="panel">
+<small id="kicker">NATIONAL CAPITAL TERRITORY &nbsp; / &nbsp; INDIA</small>
+<h1 id="title">Delhi <br>in <em>60.</em></h1>
+<p id="desc">One auto. Twelve months. From India Gate to T3 through summer dust, monsoon rain and winter smog.</p>
+<button class="start" id="start">Drive the year &nbsp; →</button>
+<button id="explore">Explore freely</button>
+<div id="options"><label>Free drive area<select id="area"></select></label><label>Month<select id="month"></select></label></div>
+<p id="help">60 seconds · Automatic cruise · Steer with ← → or swipe. Free drive uses W / S or the pedals. Drag to look around. L opens landmark view.</p>
+<div id="links"><button id="daily">Daily challenge</button> <button id="share" hidden>Copy score</button> <button id="home" hidden>Menu</button></div>
 </main>
-<script src=engine.js></script>
-<script src=street.js></script><script src=game.js></script>
-</html>
+<div id="caption"><small>01 &nbsp; / &nbsp; 12</small> India Gate · Kartavya Path</div>
+<div id="error" hidden>This 3D experience needs WebGL. Enable hardware acceleration or try a recent browser.</div>
+<script src="vendor/three.min.js"></script><script src="engine.js"></script><script src="city.js"></script><script src="street.js"></script><script src="game.js"></script>
+</body></html>

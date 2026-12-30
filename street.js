@@ -1,83 +1,109 @@
-// World space uses the same forward distances as Ride.step. The scoring line projects to y=534.
-function project(distance){
-  const depth=(distance-105)/429
-  const scale=1/(1+2.25*(1-depth))
-  return {scale,y:110+424*scale}
+'use strict'
+function street(canvas){
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.15,225)
+ scene.background=new T.Color();scene.fog=new T.Fog(0xbacbd4,15,130)
+ const sun=new T.DirectionalLight(0xffdfab,2.1),sky=new T.HemisphereLight(0xfff8eb,0xb7b2be,1.7)
+ sun.position.set(-40,54,35);scene.add(sun,sky)
+ const blocks=places.map((_,i)=>district(i)),player=vehicle('auto')
+ scene.add(...blocks,player)
+ const props=[...new Set(months.map(m=>m[4]).concat('auto'))]
+ const traffic=[0,1].map(()=>Object.fromEntries(props.map(k=>{
+   const m=obstacle(k);scene.add(m);return [k,m]
+ })))
+ const rainGeometry=new T.BufferGeometry(),drops=new Float32Array(600*6)
+ for(let i=0;i<drops.length;i+=6){
+  drops[i]=Math.random()*36-18;drops[i+1]=Math.random()*23;drops[i+2]=Math.random()*38-28
+  drops[i+3]=drops[i]+.09;drops[i+4]=drops[i+1]-.75;drops[i+5]=drops[i+2]
+ }
+ rainGeometry.setAttribute('position',new T.BufferAttribute(drops,3))
+ const rain=new T.LineSegments(rainGeometry,new T.LineBasicMaterial({color:0xcde9ff,transparent:true,opacity:.58}))
+ scene.add(rain)
+ const haze=new T.Points(rainGeometry,new T.PointsMaterial({color:0xffdf97,size:.08,opacity:.6,transparent:true}))
+ scene.add(haze)
+ const wet=new T.Mesh(new T.PlaneGeometry(11.5,160),new T.MeshBasicMaterial({color:0x749ac6,opacity:.22,transparent:true}))
+ wet.rotation.x=-PI/2;wet.position.set(0,.065,-40);scene.add(wet)
+ function resize(){
+  camera.aspect=innerWidth/innerHeight
+  camera.fov=camera.aspect<.8?78:57;camera.updateProjectionMatrix()
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,Math.sqrt(2400000/(innerWidth*innerHeight))))
+  renderer.setSize(innerWidth,innerHeight,false)
+ }
+ resize();window.addEventListener('resize',resize)
+ const lawn=new T.Mesh(new T.PlaneGeometry(500,500),new T.MeshStandardMaterial({color:0x789b57}))
+ lawn.rotation.x=-PI/2;lawn.position.y=-.06;scene.add(lawn)
+ const train=new T.Group()
+ for(let i=-2;i<=2;i++){
+   box(train,0,0,i*8,3,2.7,7.9,ivory)
+   box(train,0,0,i*8,3.06,1.4,7.6,glass)
+   box(train,0,-.82,i*8,3.1,.23,8,0x366fba)
+   for(let j=-3;j<=3;j+=2)box(train,0,0,i*8+j,3.1,1.47,.15,ivory)
+ }
+ bake(train);scene.add(train)
+ let lastMonth=-1
+ return function render(d,heading,intro,dt,vista=false){
+  const index=d.stop,month=intro?2:d.month,m=months[month],local=d.local
+  for(let i=0;i<12;i++){
+   const n=(i-index+13)%12-1
+   blocks[i].visible=vista?n===0:n>=-1&&n<=2
+   for(const child of blocks[i].children)child.visible=!vista||child===blocks[i].landmark
+   blocks[i].position.z=local-n*lengthM
+  }
+  player.visible=!vista
+  train.visible=!vista&&(index===10||index===2)
+  train.position.set(8,10.34,local-92+local*.45)
+  const mix=lastMonth===-1||intro?1:1-Math.exp(-dt*4)
+  lastMonth=month
+  scene.background.lerp(new T.Color(m[6]),mix)
+  scene.fog.color.copy(scene.background)
+  scene.fog.far+=(m[5]-scene.fog.far)*mix
+  sun.color.lerp(new T.Color(m[7]),mix)
+  wet.visible=rain.visible=month>=6&&month<=8
+  haze.visible=month===5||month===10
+  if(rain.visible||haze.visible){
+   for(let i=0;i<drops.length;i+=6){
+    drops[i+1]=(drops[i+1]+23-dt*(rain.visible?18:1.2))%23
+    drops[i+4]=drops[i+1]-.75
+   }
+   rainGeometry.attributes.position.needsUpdate=true
+  }
+  // Distinct seasonal light: humid overcast, dry amber afternoons and low winter light.
+  sun.intensity+=((rain.visible?1.02:month===10?1.35:2.25)-sun.intensity)*mix
+  sky.intensity+=((month===9?1.08:1.68)-sky.intensity)*mix
+  player.position.x=d.x;player.rotation.y=-d.velocity*.016
+  player.rotation.z=-d.velocity*.006
+  for(let i=0;i<2;i++){
+   const row=d.road[i]
+   for(const [k,model] of Object.entries(traffic[i])){
+    model.visible=!vista&&k===row.kind&&!row.done
+    if(model.visible)model.position.set(row.x,0,local-row.z)
+   }
+  }
+  scene.fog.near=15
+  rain.position.set(0,0,0);haze.position.set(0,0,0)
+  const narrow=camera.aspect<.8
+  if(vista){
+   const landmark=blocks[index].landmark
+   const center=landmark.getWorldPosition(new T.Vector3())
+   const height=[22,20,9,25,20,20,19,19,35,18,12,24][index]
+   const width=[19,36,41,36,45,36,36,34,11,36,45,45][index]
+   const angle=landmark.rotation.y+Math.max(-.95,Math.min(.95,heading))
+   const radius=Math.max(height*1.7,width/camera.aspect*1.23)/(2*Math.tan(camera.fov*PI/360))+6
+   scene.fog.near=radius*.65
+   scene.fog.far=radius+m[5]*.58
+   rain.position.set(center.x+Math.sin(angle)*radius,6,center.z+Math.cos(angle)*radius)
+   haze.position.copy(rain.position)
+   wet.visible=false
+   camera.position.set(center.x+Math.sin(angle)*radius,height*.56+1,center.z+Math.cos(angle)*radius)
+   camera.lookAt(center.x,height*.52,center.z)
+  }else if(intro){
+   camera.position.set(narrow?2:4.7,narrow?3.8:2.65,narrow?6:5.8)
+   camera.lookAt(narrow?-2.1:-7.7,narrow?3.3:3.55,-14)
+  }else{
+   const dist=narrow?6.2:7.7
+   camera.position.set(d.x*.8+Math.sin(heading)*dist,narrow?3.95:3.65,Math.cos(heading)*dist)
+   camera.lookAt(d.x*.8-Math.sin(heading)*7,1.52,-Math.cos(heading)*7)
+  }
+  renderer.render(scene,camera)
+ }
 }
-function street(){
- const night=ride.t>=30
- const pavement=c.createLinearGradient(0,238,0,640)
- pavement.addColorStop(0,night?'#464569':'#afa195')
- pavement.addColorStop(1,night?'#181f34':'#353942')
- box(0,230,420,480,night?'#172638':'#67744d')
- function strip(a,b,start,end,color){
-   const f=project(start),g=project(end)
-   c.beginPath()
-   c.moveTo(210+a*f.scale,f.y);c.lineTo(210+b*f.scale,f.y)
-   c.lineTo(210+b*g.scale,g.y);c.lineTo(210+a*g.scale,g.y)
-   c.closePath();c.fillStyle=color;c.fill()
- }
- strip(-186,186,90,625,pavement)
- for(const i of [-1,1]){
-   strip(i*180,i*184,90,625,cream)
-   for(let j=0;j<3;j++)strip(i*(100+j*22),i*(110+j*22),90,625,'#14121912')
- }
- for(let y=ride.scroll%72-72;y<610;y+=72){
-   for(const i of [-1,1]){
-     strip(i*60,i*64,y,y+34,'#fff6dcbb')
-     strip(i*187,i*208,y,y+36,'#131d26')
-     strip(i*187,i*208,y+36,y+72,'#f9cf5d')
-     const p=project(y)
-     c.save();c.translate(210+i*230*p.scale,p.y);c.scale(p.scale,p.scale)
-     box(-5,-135,9,135,ink)
-     box(i===1?-48:-5,-135,53,6,ink)
-     box(-40*i-11,-130,22,6,cream)
-     if(night){
-       dot(-40*i,-128,21,'#ffe09e24');dot(-40*i,-128,12,'#ffe09e42')
-     }
-     c.restore()
-   }
- }
- const names=[['कनॉट प्लेस','Connaught Pl.'],['करोल बाग','Karol Bagh'],['धौला कुआँ','Dhaula Kuan'],['हवाई अड्डा','Airport T3']]
- const [hi,en]=names[Math.min(3,Math.floor(ride.t/15))]
- box(7,256,108,48,'#f2f7df',5);box(9,258,104,44,'#12664f',4)
- label(hi,61,276,14,'white');label(en+' ↑',61,294,12,'white')
- if(ride.t>=30&&ride.t<45){
-   c.strokeStyle='#d6efff66';c.lineWidth=1
-   c.beginPath()
-   for(let i=0;i<110;i++){
-     const x=(i*73+ride.t*53)%446,y=(i*131+ride.t*490)%650
-     c.moveTo(x,y);c.lineTo(x-3,y+11)
-   }
-   c.stroke()
- }
-}
-function traffic(row,lane){
- const {scale,y}=project(row.y)
- const x=210+(lane-1)*124*scale
- c.save();c.translate(x,y);c.scale(scale,scale)
- if(lane===row.coin){
-   dot(0,3,24,'#b7641e');dot(0,0,23,gold);dot(0,0,18,'#de8c18');dot(0,0,15,gold)
-   label('₹',0,9,25,'#754012')
- }else{
-   const bus=lane===row.bus
-   c.fillStyle='#14122366';c.beginPath();c.ellipse(0,34,49,14,0,0,7);c.fill()
-   if(bus){
-     box(-44,-80,88,115,ink,9);box(-41,-77,82,109,row.coin===0?'#168863':'#bf432e',7)
-     box(-37,-71,74,19,'#0b1d20');label(['T3 EXPRESS','DTC  729','DTC  534'][row.coin],0,-57,10,gold)
-     box(-37,-47,74,37,'#283847');box(-35,-45,68,12,'#496578')
-     for(let j=-24;j<32;j+=16)dot(j,-20,6,ink)
-     box(-40,-5,80,4,cream);label('D T C',0,13,12,cream)
-   }else{
-     box(-37,-27,74,60,'#d5e3e8',10);box(-30,-43,60,26,'#edf2f4',8)
-     box(-26,-39,52,20,'#344b5e',6);box(-33,2,66,5,gold)
-   }
-   for(const i of [-1,1]){
-     box(i*28-6,17,12,8,'#ff563b',3)
-     if(ride.t>=30){dot(i*28,21,14,'#ff533a33');box(i*28-5,33,10,58,'#ff73532a',5)}
-   }
-   box(-14,19,28,9,gold);label('DL 01',0,26,7,ink)
- }
- c.restore()
-}
-if(typeof module!=='undefined')module.exports=project

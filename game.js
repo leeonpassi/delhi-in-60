@@ -1,196 +1,156 @@
-const $ = s=>document.querySelector(s)
-const c=$('canvas').getContext('2d')
-c.scale(2,2)
-const ink='#162d33', gold='#ffcb36', cream='#fff3cc'
-function box(x,y,w,h,color,r=0){
-  c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()
+'use strict'
+const $=id=>document.getElementById(id)
+let render
+try{render=street($('world'))}catch(e){$('error').hidden=false;throw e}
+const names={auto:'Slow auto',taxi:'Taxi queue',works:'Lane closed',tanker:'Water tanker',debris:'Debris',bus:'Bus stopped',water:'Standing water',hole:'Pothole'}
+const day=new Date().toISOString().slice(0,10)
+let d=new Drive(),state='intro',heading=0,tracking=false,pointer=null,throttle=0,last=performance.now(),daily=false
+places.forEach(([a,b],i)=>$('area').add(new Option(a+' · '+b,i)))
+months.forEach(([a],i)=>$('month').add(new Option(a,i)))
+function update(){
+ const [area,name]=places[d.stop],[month,season,weather,issue]=months[d.month]
+ $('district').textContent=String(d.stop+1).padStart(2,'0')+' / 12  ·  '+area
+ $('place').textContent=name
+ $('weather').textContent=month+' · '+season+' · '+weather
+ $('clock').textContent=d.mode==='tour'?Math.ceil(60-d.t)+'s':Math.round(d.speed*3.6)+' km/h'
+ $('points').textContent=' · '+d.score+' pts'
+ $('civic').textContent=issue
+ const hazard=d.road.find(h=>!h.done)
+ $('action').textContent=hazard?names[hazard.kind]+' · '+['Left','Centre','Right'][Math.sign(hazard.x)+1]+' · '+Math.ceil(hazard.z-d.local)+' m':'Clear road ahead'
+ $('progress').style.width=(d.distance%1320)/13.2+'%'
+ $('impact').style.opacity=d.flash*1.6
+ $('toast').textContent=d.until>d.t?d.notice:''
 }
-function dot(x,y,r,color){
-  c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()
+function play(){
+ state='drive';last=performance.now();throttle=0;tracking=false;heading=0
+ document.body.classList.add('playing')
+ $('panel').hidden=$('caption').hidden=true;$('hud').hidden=$('pause').hidden=false
+ $('pedals').hidden=d.mode==='tour';$('look').hidden=false
+ $('note').hidden=true;$('drive').classList.remove('vista');$('issue').hidden=false
+ $('look').textContent='Landmark view'
+ update()
 }
-function label(txt,x,y,size,color){
-  c.fillStyle=color;c.textAlign='center';c.font='bold '+size+'px Arial';c.fillText(txt,x,y)
+function start(mode,isDaily=false){
+ daily=isDaily
+ d=new Drive(mode,mode==='tour'?0:+$('area').value,mode==='tour'?0:+$('month').value,isDaily?Number(day.replaceAll('-','')):Math.random()*2**32)
+ play()
 }
-function skyline(){
-  const phase=Math.min(3,Math.floor(ride.t/15))
-  const night=phase>=2
-  const palettes=[['#ff7849','#ffd36c'],['#fd574c','#ff9d4a'],['#473082','#f27788'],['#1f2551','#6969ae']]
-
-  const sky=c.createLinearGradient(0,60,0,220)
-  sky.addColorStop(0,palettes[phase][0]);sky.addColorStop(1,palettes[phase][1])
-  box(0,0,420,215,sky)
-  dot(301,141,night?30:51,night?'#fff6d7':'#ffed98')
-  if(night)for(let i=0;i<43;i++)dot((i*113)%420,68+((i*i*45)%98),i%2+0.4,cream)
-  for(let i=0;i<22;i++){
-    let x=i*21-6,y=146+Math.sin(i*9)*17
-    box(x,y,24,70,night?'#323664':'#c76344')
-    if(night)for(let j=0;j<4;j++)box(x+6,y+6+j*10,4,5,gold)
-    if(!night&&i%3===0){dot(x+12,y,10,'#c76344');box(x+11,y-17,2,20,'#c76344')}
-  }
-  for(let i=0;i<30;i++)dot(i*15,205,16+8*Math.cos(i),'#375453')
-  if(phase===0){
-  box(164,115,92,100,'#8e412b')
-  box(171,97,78,26,'#cc693a')
-  box(178,92,64,6,'#db814a')
-  box(156,119,108,7,'#ffb957')
-  box(164,126,82,89,'#ed9243')
-  box(158,142,94,5,'#ffbf65')
-  label('INDIA',209,113,10,ink)
-  box(181,152,48,87,'#923e29',24)
-  box(188,158,41,80,'#ffbe61',21)
-  } else {
-    // Elevated metro, then the approach to the terminal
-    for(let x=24;x<420;x+=105)box(x,174,18,44,ink)
-    box(0,174,420,10,ink)
-    if(phase<3){
-      for(let i=-3;i<5;i++){
-        let x=(ride.t*70)%112+i*112
-        box(x,138,109,36,cream,7)
-        box(x,165,109,5,'#2775bd')
-        for(let j=0;j<5;j++)box(x+5+j*20,143,17,15,ink,3)
-      }
-    }else{
-      box(68,139,245,35,'#ddfeef')
-      label('✈   TERMINAL 3   ↗',190,163,19,ink)
-      label('✈',390-((ride.t-45)*21),119,40,cream)
-    }
-  }
-  for(let x of [43,359]){
-    box(x,108,5,106,ink)
-    box(x-10,102,25,6,ink,3)
-    for(let k=0;k<3;k++)box(x+8*k-8,109,5,6,cream)
-  }
+function pause(){
+ if(state!=='drive')return
+ state=d.done?'end':'pause';throttle=0;pointer=null
+ $('pause').hidden=$('hud').hidden=$('daily').hidden=true
+ $('impact').style.opacity=0
+ $('panel').hidden=$('home').hidden=false
+ $('share').hidden=!d.done;$('share').textContent='Copy score'
+ $('options').hidden=d.mode==='tour'||d.done
+ $('area').value=d.stop;$('month').value=d.month
+ $('explore').hidden=d.mode==='tour'||d.done
+ $('explore').textContent='Jump to stop'
+ $('kicker').textContent=(daily?'Daily · '+day:'Delhi in 60')+' / '+places[d.stop][0]
+ $('title').textContent=d.done?d.score+' pts':'Paused'
+ $('start').textContent=d.done?'Drive again':'Resume'
+ $('desc').textContent=d.clear+' clear passes · '+d.hits+' impacts · '+months[d.month][0]
+ $('help').textContent=d.done?'A year in Delhi. Conditions are illustrative, not live weather or air quality.':d.mode==='tour'?'Steer away from stopped vehicles, debris and standing water.':'Choose an area and month, then jump to that stop. Resume keeps your current location.'
+ if(d.done)try{
+  const key='delhi3d-'+(daily?day:'tour')
+  const best=Math.max(d.score,+localStorage.getItem(key)||0)
+  localStorage.setItem(key,best);$('desc').textContent+=' · Best '+best
+ }catch{}
+ document.body.classList.remove('playing')
+ $('start').focus()
 }
-function vehicle(x,y,auto){
-  c.save();c.translate(x,y)
-  dot(0,20,36,'#13243277')
-  for(let a of [-35,23])box(a,19,12,27,ink,4)
-  box(-37,-44,74,82,ink,13)
-  box(-34,-41,68,76,auto?'#138462':'#e84c31',10)
-  if(auto)box(-34,-41,68,50,gold,10)
-  box(-29,-33,58,32,ink,6)
-  box(-26,-30,52,20,'#43889b',4)
-  box(-20,-28,12,15,'#7bc6c4',3)
-  if(!auto)box(-2,-33,4,33,ink)
-  label(auto?'AUTO':'DTC',0,19,14,cream)
-  for(let a of [-29,18])box(a,22,11,7,auto?'#ff6445':cream,3)
-  box(-14,26,28,6,gold)
-  c.restore()
+$('start').onclick=()=>{
+ if(state==='pause')return play()
+ if(state==='end'){d=new Drive('tour',0,0,d.seed);return play()}
+ start('tour')
 }
-let ride=new Ride(),state='intro',last=0,mode='free'
-const day=()=>new Date().toISOString().slice(0,10)
-function best(key,score=0){
-  try {
-    const k='auto-rush-v2:'+key
-    const record=Math.max(Number(localStorage.getItem(k))||0,score)
-    if(score>0)localStorage.setItem(k,record)
-    return record
-  }catch{return null}
+$('daily').onclick=()=>start('tour',true)
+$('explore').onclick=()=>start('explore')
+$('pause').onclick=pause
+$('home').onclick=()=>location.reload()
+$('share').onclick=async()=>{
+ const summary='Delhi in 60 · '+d.score+'/1200 points · '+d.clear+' clear passes. '+(location.protocol==='https:'?location.href:'')
+ try{await navigator.clipboard.writeText(summary);$('share').textContent='Copied'}catch{$('help').textContent=summary}
 }
-function badge(){
-  const record=best(day())
-  $('#badge').textContent='DAILY • '+day()+(record===null?' UTC':' • BEST ₹'+record)
+function select(){
+ if(state==='intro'){
+  d.jump(+$('area').value,+$('month').value)
+  $('explore').textContent='Explore here'
+  $('caption').textContent=places[d.stop][1]+' · '+months[d.month][0]
+ }
 }
-badge()
-function draw(){
-  street()
-  skyline()
-  for(const row of [...ride.rows].reverse()){
-    if(row.y>615)continue
-    for(let lane=0;lane<3;lane++)if(row.coin===lane||row.double||row.bus===lane)traffic(row,lane)
-  }
-  if(ride.shield){
-    dot(86+ride.lane*124,534,56,'#61ffe7')
-    dot(86+ride.lane*124,534,52,'#326269')
-  }
-  vehicle(86+ride.lane*124,534,true)
-  box(0,204,420,34,ink)
-  box(0,233,7*ride.t,5,gold)
-  for(let i=0;i<5;i++)dot(43+i*18,219,5,i<ride.streak%5?gold:'#5b787b')
-  label(ride.shield?'SHIELD ON':'STREAK '+ride.streak,210,224,15,ride.shield?'#61ffe7':cream)
-  label('T3  →',361,224,16,gold)
-  if(ride.until>ride.t){
-    box(96,583,228,40,ink,20)
-    label(ride.notice,210,611,24,cream)
-  }
-  $('#time').textContent=Math.ceil(60-ride.t)+'s'
-  $('#score').textContent='₹'+ride.score
-  $('#place').textContent=state==='intro'?'AUTO RUSH':['INDIA GATE','CP','KAROL BAGH','DHAULA KUAN','T3'][Math.floor(ride.t/15)]
+$('area').onchange=$('month').onchange=select
+$('expand').onclick=async()=>{
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+ catch{$('expand').textContent='Windowed'}
 }
-function run(){
-  if(state!=='pause')ride=mode==='free'?new Ride():Ride.daily(mode)
-  state='run';$('section').hidden=true;$('footer').hidden=false
-  last=performance.now()
+if(!document.fullscreenEnabled)$('expand').hidden=true
+function look(){
+ tracking=!tracking;heading=0;throttle=0;pointer=null
+ $('look').textContent=tracking?'Resume drive':'Landmark view'
+ $('drive').classList.toggle('vista',tracking)
+ $('issue').hidden=tracking
+ $('toast').textContent=''
+ $('note').hidden=!tracking
+ $('note').textContent='Paused · Drag to orbit · '+months[d.month][3]+' · '+civicNotes[d.month]
+ $('impact').style.opacity=0
 }
-function stop(end){
-  if(state!=='run')return
-  gesture=null
-  state=end?'end':'pause'
-  $('section').hidden=false;$('footer').hidden=true
-  $('h1').textContent=end?'₹'+ride.score:'BREAK'
-  $('h1').style.fontSize='19cqw'
-  $('h2').textContent=end?(ride.hits===0?'CLEAN RIDE!':'T3 • ARRIVED'):'METERS OFF'
-  $('p').textContent=ride.fares+' coins collected · '+ride.hits+' bumps'+(end?' · ₹'+ride.bonuses*100+' combo bonus':'')
-  $('#start').textContent=end?'Replay':'Resume'
-  $('#daily').textContent='Menu'
-  const record=best(mode,end?ride.score:0)
-  $('#badge').textContent=(mode==='free'?'FREE RIDE':mode)+' • STREAK '+ride.bestStreak+(record===null?'':' • BEST ₹'+record)
-  $('#share').hidden=!end;$('#share').textContent='Share'
-  $('#start').focus()
+$('look').onclick=look
+$('left').onclick=()=>d.steer(-1);$('right').onclick=()=>d.steer(1)
+for(const [id,value] of [['gas',1],['brake',-1]]){
+ $(id).onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);throttle=value}
+ $(id).onlostpointercapture=$(id).onpointerup=$(id).onpointercancel=()=>{throttle=0}
 }
-$('#share').onclick=async()=>{
-  const text='I earned ₹'+ride.score+' in Delhi in 60 Seconds with '+ride.hits+' bumps ('+mode+'). Can you beat me?'+(location.protocol==='https:'?' '+location.origin+location.pathname:'')
-  try{await navigator.clipboard.writeText(text);$('#share').textContent='Copied'}
-  catch{$('p').textContent=text}
+$('world').onpointerdown=e=>{
+ if(state!=='drive'||!e.isPrimary)return
+ $('world').setPointerCapture(e.pointerId)
+ pointer={x:e.clientX,y:e.clientY,id:e.pointerId,at:performance.now()}
 }
-function home(){
-  state='intro';mode='free';ride=new Ride()
-  $('#daily').textContent='Daily run'
-  $('#start').textContent='Free ride'
-  $('#share').hidden=true
-  $('h1').textContent='DELHI';$('h1').style.fontSize=''
-  $('h2').textContent='IN 60 SECONDS'
-  $('p').innerHTML='Drive the green auto. Collect ₹50 coins.<br>Hit traffic and lose ₹20.<br>5 in a row = ₹100 bonus + shield.'
-  badge();draw()
+$('world').onpointermove=e=>{
+ if(pointer?.id===e.pointerId&&performance.now()-pointer.at>135)heading=(e.clientX-pointer.x)*.009
 }
-$('#daily').onclick=()=>{if(state==='intro'){mode=day();run()}else home()}
-let gesture=null
-const road=$('canvas')
-road.onpointerdown=e=>{
-  if(state!=='run'||!e.isPrimary||e.button!==0)return
-  road.setPointerCapture(e.pointerId)
-  gesture={id:e.pointerId,x:e.clientX,y:e.clientY}
+$('world').onpointerup=e=>{
+ if(pointer?.id!==e.pointerId)return
+ const dx=e.clientX-pointer.x
+ if(!tracking&&Math.abs(dx)>Math.max(16,Math.abs(e.clientY-pointer.y))&&performance.now()-pointer.at<340)d.steer(Math.sign(dx))
+ pointer=null;heading=0
 }
-road.onpointercancel=road.onlostpointercapture=e=>{if(gesture?.id===e.pointerId)gesture=null}
-road.onpointerup=e=>{
-  if(gesture?.id!==e.pointerId)return
-  const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y
-  gesture=null
-  if(state==='run'&&Math.abs(dx)>Math.max(16,Math.abs(dy)))ride.move(Math.sign(dx))
-}
-$('#start').onclick=run
-$('#pause').onclick=()=>stop(false)
-$('#left').onclick=()=>state==='run'&&ride.move(-1)
-$('#right').onclick=()=>state==='run'&&ride.move(1)
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stop(false)})
+$('world').onpointercancel=()=>{pointer=null;heading=0}
 document.addEventListener('keydown',e=>{
-  if(state!=='run'||e.repeat)return
-  if(['ArrowLeft','ArrowRight','Escape'].includes(e.key))e.preventDefault()
-  if(e.key==='Escape')stop(false)
-  if(e.key==='ArrowLeft')ride.move(-1)
-  if(e.key==='ArrowRight')ride.move(1)
+ if(state!=='drive')return
+ const key=e.key.toLowerCase()
+ if(key.startsWith('arrow'))e.preventDefault()
+ if(e.repeat)return
+ if(key==='escape'||key==='p')return pause()
+ if(key==='l')return look()
+ if(tracking)return
+ if(key==='arrowleft'||key==='a')d.steer(-1)
+ if(key==='arrowright'||key==='d')d.steer(1)
+ if(key==='w'||key==='arrowup')throttle=1
+ if(key==='s'||key==='arrowdown')throttle=-1
 })
-function tick(now){
-  if(state==='run'){
-    let dt=(now-last)/1000;last=now
-    if(dt>.75){stop(false);requestAnimationFrame(tick);return}
-    while(dt>0&&ride.t<60){
-      const slice=Math.min(dt,1/60)
-      ride.step(slice);dt-=slice
-    }
-    draw()
-    if(ride.t>=60)stop(true)
+document.addEventListener('keyup',e=>{if(['w','s','arrowup','arrowdown'].includes(e.key.toLowerCase()))throttle=0})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
+window.addEventListener('blur',pause)
+let dirty=true
+window.addEventListener('resize',()=>dirty=true)
+function frame(now){
+ const dt=Math.max(0,(now-last)/1000);last=now
+ if(state==='drive'){
+  if(tracking)render(d,heading,false,dt,true)
+  else if(dt>1.5)pause()
+  else{
+   for(let left=dt;left>0;left-=1/60)d.step(Math.min(left,1/60),throttle)
+   update()
+   render(d,heading,false,dt)
+   if(d.done)pause()
   }
-  requestAnimationFrame(tick)
+ }else if(dirty){
+  render(d,heading,state==='intro'&&d.stop===0&&d.month===0,1)
+  dirty=false
+ }
+ requestAnimationFrame(frame)
 }
-draw();requestAnimationFrame(tick)
+$('area').addEventListener('change',()=>dirty=true)
+$('month').addEventListener('change',()=>dirty=true)
+requestAnimationFrame(frame)

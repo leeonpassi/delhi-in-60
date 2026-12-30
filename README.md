@@ -1,15 +1,26 @@
-# Delhi in 60 Seconds
+# Delhi in 60 · A year on three wheels
 
-Drive a green auto from India Gate to T3 in a fictional 60-second sprint. Open index.html directly, or serve this folder as a GitHub Pages site. No install, keys, network calls or external art. Use left/right arrows or tap the on-screen controls. Escape pauses. Share copies your score locally where clipboard access is available.
+[Drive the city](https://leeonpassi.github.io/delhi-in-60/)
 
-Each gold coin earns ₹50. Each traffic collision costs ₹20, with a zero floor on the displayed total. Lanes are judged when traffic centers cross your auto’s center. A streak adds 13 pixels/second per coin up to six coins. After four, some rows have two buses. Missing a coin clears the bonus. This is a rule-based adaptive arcade game, with no trained model. The city route and driving physics are stylized.
+A full-window third-person WebGL driving game. Open index.html in a modern hardware-accelerated browser, or serve this folder with `python3 -m http.server 8080`. No account, external API or build step. The ⛶ button requests fullscreen where supported.
 
-Run `node test.cjs` for deterministic simulation checks. The browser uses a monotonic clock, short substeps and automatic pause on tab hide. Scores are client-side and unsuitable for competitive rankings.
+## Choose your trip
 
-## Daily run and combos
+- **Drive the year** compresses 12 months into 60 seconds. A fixed cruise carries the auto through 12 districts, each lasting five seconds. Steer left or right around 24 roadside encounters. A clear pass earns 50 points and an impact costs 20, with a zero floor. The maximum is 1,200.
+- **Daily challenge** seeds obstacle placement by the current UTC date. Replay repeats the seed. Local best scores are stored on your device. Copy score uses the clipboard.
+- **Explore freely** starts from the selected district and month. Accelerate with W or ↑ and brake with S or ↓. On touchscreens hold Go or Brake. Each 110-metre segment advances the calendar. Pause to jump to another stop.
+- **Landmark view** or L suspends driving for a close view of the current stop and a civic note. Drag to orbit, then resume. While driving, A/D, arrows, swipes and on-screen buttons steer. P or Escape pauses.
 
-Choose **Daily run** to play the same seeded sequence of coin lanes as everyone using that UTC date. The coin order is fixed, but your streak changes speed and whether extra buses appear. **Free ride** randomizes each run. Swipe horizontally on the road, use arrows or tap. Pause and choose Menu to leave the run.
+## Route
 
-Collect five consecutive coins for an additional ₹100 and one shield. Each further multiple of five renews the shield without stacking it. The next bus collision consumes the shield instead of charging ₹20. A miss or collision breaks the streak. The route passes India Gate, an elevated metro and the terminal as sunset fades into night. Daily and free bests are stored separately in local browser storage when available. Clearing site data clears your records. No analytics or accounts.
+The loop links Kartavya Path / India Gate, Raisina Hill / Rashtrapati Bhavan, Connaught Place, Chandni Chowk / Jama Masjid, Old Delhi / Red Fort, East Delhi / Akshardham, Nizamuddin / Humayun’s Tomb, Kalkaji / Lotus Temple, Mehrauli / Qutub Minar, Jor Bagh / Safdarjung’s Tomb, Rajouri Garden and Palam / T3.
 
-The road uses perspective projection with the scoring line fixed at y=534. Taxis and buses have the same penalty. Bilingual signs, dusk showers and local transit details are original stylized scenery. Routes and service numbers are illustrative. Horizontal gestures capture one pointer. A cancelled swipe leaves your lane unchanged. Interruptions over 750 ms automatically pause a run.
+This is a stylized, compressed three-lane circuit. Building scale, road layout and distances are fictional. The game does not model real access to protected sites. The 3D models are constructed from original procedural geometry. Traffic hazards are staged and the simulation uses deterministic rules.
+
+## Environment
+
+The calendar draws on [Delhi Tourism’s seasonal overview](https://delhitourism.gov.in/aboutus/seasons_of_delhi.html) and [CAQM’s winter air pollution explanation](https://caqm.nic.in/FileUploadDomain/WebsiteDocument/Home/News/AQI%20Report%20V5%20Final637d7a8a-8dad-44fb-9c8c-8be0dfe42839.pdf#page=12). Winter haze shortens sightlines, summer dust changes lighting, and monsoon rain slows steering. Waterlogging, tankers, damaged roads, waste, construction and queues are illustrative scenarios. Weather, visibility and street conditions are synthetic. No live AQI, mapping, routing or weather service is used.
+
+## Engineering
+
+Run `node test.cjs` to check calendar progression, the 24 encounters, braking, steering, collision accounting, seeded runs and the exploration loop. The renderer groups repeated geometry into instanced meshes. The simulation advances in substeps up to 1/60 second and pauses on hidden tabs. Three.js 0.160.1 is vendored under its [MIT license](vendor/three-LICENSE.txt). The previous 2D game remains in Git history at b3da0a9.
