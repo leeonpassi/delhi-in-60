@@ -1,5 +1,27 @@
 # Delhi in 60 · A year on three wheels
 
+## In plain words
+
+A 3D browser game: drive an auto-rickshaw past twelve Delhi landmarks while the seasons change. One full trip takes a minute.
+
+## Start here
+
+Open `index.html` in a browser with hardware acceleration. Run the tests with `node test.cjs`.
+
+## What is in this folder
+
+| File | What it does |
+|---|---|
+| `index.html, style.css` | The page and its look |
+| `engine.js` | Game rules: months, places, steering, collisions, score |
+| `city.js` | Builds the 3D landmarks |
+| `street.js` | Draws the 3D road and camera |
+| `game.js` | Connects controls and screen to the rules |
+| `vendor/` | Three.js 3D library with its license |
+| `test.cjs` | Tests for the game rules |
+
+## Details
+
 [Drive the city](https://leeonpassi.github.io/delhi-in-60/)
 
 A full-window third-person WebGL driving game. Open index.html in a modern hardware-accelerated browser, or serve this folder with `python3 -m http.server 8080`. No account, external API or build step. The ⛶ button requests fullscreen where supported.
